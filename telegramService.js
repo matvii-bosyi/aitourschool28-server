@@ -1,5 +1,6 @@
 import TelegramBot from 'node-telegram-bot-api';
 import { RecipientsManager } from './recipientsManager.js';
+import { UsersManager } from './usersManager.js';
 
 export class TelegramService {
   constructor(token, adminUsername) {
@@ -9,50 +10,47 @@ export class TelegramService {
     this.bot = new TelegramBot(token, { polling: true });
     this.adminUsername = adminUsername;
     this.recipientsManager = new RecipientsManager();
+    this.usersManager = new UsersManager();
     this.setupCommands();
   }
 
   setupCommands() {
-    // Команда /start
+    // Команда /start - зберігаємо користувача
     this.bot.onText(/\/start/, (msg) => {
       const chatId = msg.chat.id;
       const username = msg.from.username;
 
+      if (username) {
+        this.usersManager.saveUser(username, chatId);
+      }
+
       this.bot.sendMessage(
         chatId,
         `Вітаю! Це бот для отримання кодів сертифікатів школи №28.\n\n` +
-        `Ваш username: @${username}\n` +
+        `Ваш username: @${username || 'не встановлено'}\n` +
         `Chat ID: ${chatId}\n\n` +
         `Адміністратор може додати вас як отримувача кодів.`
       );
     });
 
     // Команда /add - тільки для адміна
-    this.bot.onText(/\/add @?(\w+)/, (msg, match) => {
+    this.bot.onText(/\/add @?(\w+)/, async (msg, match) => {
       if (!this.isAdmin(msg.from.username)) {
         return this.bot.sendMessage(msg.chat.id, '❌ Ця команда доступна тільки адміністратору');
       }
 
       const username = match[1];
+      const user = this.usersManager.getUserByUsername(username);
 
-      // Отримуємо chat ID користувача (потрібно щоб користувач спочатку написав боту)
-      this.bot.sendMessage(
-        msg.chat.id,
-        `Попросіть @${username} написати /start боту, щоб отримати chat ID`
-      );
-    });
-
-    // Команда /addme - користувач додає себе після схвалення адміна
-    this.bot.onText(/\/addme/, (msg) => {
-      const username = msg.from.username;
-      const chatId = msg.chat.id;
-
-      if (!username) {
-        return this.bot.sendMessage(chatId, '❌ У вас немає username в Telegram');
+      if (!user) {
+        return this.bot.sendMessage(
+          msg.chat.id,
+          `❌ Користувач @${username} ще не писав боту /start.\n\nПопросіть його написати /start боту.`
+        );
       }
 
-      const result = this.recipientsManager.addRecipient(username, chatId);
-      this.bot.sendMessage(chatId, result.success ? `✅ ${result.message}` : `❌ ${result.message}`);
+      const result = this.recipientsManager.addRecipient(username, user.chatId);
+      this.bot.sendMessage(msg.chat.id, result.success ? `✅ ${result.message}` : `❌ ${result.message}`);
     });
 
     // Команда /remove - тільки для адміна
@@ -94,12 +92,11 @@ export class TelegramService {
 
       let helpText = `📖 Доступні команди:\n\n`;
       helpText += `/start - Початок роботи з ботом\n`;
-      helpText += `/addme - Додати себе як отримувача кодів\n`;
       helpText += `/help - Показати це повідомлення\n`;
 
       if (isAdmin) {
         helpText += `\n👑 Команди адміністратора:\n`;
-        helpText += `/add @username - Попросити користувача додатися\n`;
+        helpText += `/add @username - Додати отримувача кодів\n`;
         helpText += `/remove @username - Видалити отримувача\n`;
         helpText += `/list - Показати всіх отримувачів\n`;
       }
@@ -114,10 +111,6 @@ export class TelegramService {
 
   async sendCertificate(userInfo, code) {
     const recipients = this.recipientsManager.getRecipients();
-
-    if (recipients.length === 0) {
-      throw new Error('Немає отримувачів для відправки кодів');
-    }
 
     const date = new Date().toLocaleString('uk-UA', {
       year: 'numeric',
@@ -134,6 +127,16 @@ export class TelegramService {
       `ℹ️ Користувач завершив віртуальний тур школою №28.\n` +
       `Цей код можна використати для підтвердження проходження туру.`;
 
+    // Якщо немає отримувачів - просто повертаємо успіх
+    if (recipients.length === 0) {
+      console.log('No recipients configured, code generated:', code);
+      return {
+        success: true,
+        sentTo: 0,
+        failed: []
+      };
+    }
+
     const errors = [];
 
     for (const recipient of recipients) {
@@ -143,10 +146,6 @@ export class TelegramService {
         console.error(`Failed to send to @${recipient.username}:`, error.message);
         errors.push(`@${recipient.username}`);
       }
-    }
-
-    if (errors.length === recipients.length) {
-      throw new Error('Не вдалося відправити жодному отримувачу');
     }
 
     return {
