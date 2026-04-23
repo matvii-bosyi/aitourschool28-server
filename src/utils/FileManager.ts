@@ -8,31 +8,31 @@ const __dirname = path.dirname(__filename);
 /**
  * Base class for JSON file management
  */
-class FileManager {
-  constructor(filename) {
+abstract class FileManager<T> {
+  protected filePath: string;
+
+  constructor(filename: string) {
     this.filePath = path.join(__dirname, '../../data', filename);
     this.ensureDataDirectory();
     this.ensureFileExists();
   }
 
-  ensureDataDirectory() {
+  protected ensureDataDirectory(): void {
     const dataDir = path.dirname(this.filePath);
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
   }
 
-  ensureFileExists() {
+  protected ensureFileExists(): void {
     if (!fs.existsSync(this.filePath)) {
       fs.writeFileSync(this.filePath, JSON.stringify(this.getDefaultData(), null, 2));
     }
   }
 
-  getDefaultData() {
-    throw new Error('getDefaultData must be implemented by subclass');
-  }
+  protected abstract getDefaultData(): T;
 
-  readData() {
+  protected readData(): T {
     try {
       const data = fs.readFileSync(this.filePath, 'utf-8');
       return JSON.parse(data);
@@ -41,7 +41,7 @@ class FileManager {
     }
   }
 
-  writeData(data) {
+  protected writeData(data: T): void {
     fs.writeFileSync(this.filePath, JSON.stringify(data, null, 2));
   }
 }

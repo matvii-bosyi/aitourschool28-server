@@ -1,13 +1,15 @@
-import express from 'express';
+import express, { Router } from 'express';
 import { validateTelegramId, generateCode } from '../utils/helpers.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import type { TelegramService } from '../services/TelegramService.js';
+import type { ApiResponse, HealthResponse } from '../types/index.js';
 
 /**
  * Creates API routes
- * @param {TelegramService} telegramService - Telegram service instance
- * @returns {express.Router} Express router
+ * @param telegramService - Telegram service instance
+ * @returns Express router
  */
-export const createApiRoutes = (telegramService) => {
+export const createApiRoutes = (telegramService: TelegramService): Router => {
   const router = express.Router();
 
   router.post(
@@ -20,17 +22,23 @@ export const createApiRoutes = (telegramService) => {
 
       const result = await telegramService.sendCertificate(code);
 
-      res.json({
+      const response: ApiResponse = {
         code,
         success: true,
         sentTo: result.sentTo,
         failed: result.failed.length > 0 ? result.failed : undefined
-      });
+      };
+
+      res.json(response);
     })
   );
 
   router.get('/health', (req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    const response: HealthResponse = {
+      status: 'ok',
+      timestamp: new Date().toISOString()
+    };
+    res.json(response);
   });
 
   return router;

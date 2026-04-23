@@ -1,23 +1,28 @@
 import FileManager from '../utils/FileManager.js';
+import type { Recipient, OperationResult } from '../types/index.js';
 import { ERRORS } from '../constants/messages.js';
+
+interface RecipientsData {
+  recipients: Recipient[];
+}
 
 /**
  * Manages certificate recipients list
  */
-export class RecipientsManager extends FileManager {
+export class RecipientsManager extends FileManager<RecipientsData> {
   constructor() {
     super('recipients.json');
   }
 
-  getDefaultData() {
+  protected getDefaultData(): RecipientsData {
     return { recipients: [] };
   }
 
-  getRecipients() {
+  getRecipients(): Recipient[] {
     return this.readData().recipients;
   }
 
-  addRecipient(username, chatId) {
+  addRecipient(username: string, chatId: number): OperationResult {
     const data = this.readData();
 
     const exists = data.recipients.find(r => r.username === username);
@@ -35,7 +40,7 @@ export class RecipientsManager extends FileManager {
     return { success: true, message: `Отримувач @${username} доданий` };
   }
 
-  removeRecipient(username) {
+  removeRecipient(username: string): OperationResult {
     const data = this.readData();
     const initialLength = data.recipients.length;
 
@@ -49,7 +54,7 @@ export class RecipientsManager extends FileManager {
     return { success: true, message: `Отримувач @${username} видалений` };
   }
 
-  listRecipients() {
+  listRecipients(): Recipient[] {
     return this.getRecipients();
   }
 }

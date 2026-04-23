@@ -1,8 +1,10 @@
+import type { Recipient } from '../types/index.js';
+
 /**
  * Telegram bot message templates
  */
 export const MESSAGES = {
-  START: (username, chatId) =>
+  START: (username: string | undefined, chatId: number): string =>
     `Вітаю! Це бот для отримання кодів сертифікатів школи №28.\n\n` +
     `Ваш username: @${username || "не встановлено"}\n` +
     `Chat ID: ${chatId}\n\n` +
@@ -10,15 +12,15 @@ export const MESSAGES = {
 
   ADMIN_ONLY: "❌ Ця команда доступна тільки адміністратору",
 
-  USER_NOT_STARTED: (username) =>
+  USER_NOT_STARTED: (username: string): string =>
     `❌ Користувач @${username} ще не писав боту /start.\n\nПопросіть його написати /start боту.`,
 
   EMPTY_RECIPIENTS: "Список отримувачів порожній",
 
-  RECIPIENTS_LIST: (recipients) =>
+  RECIPIENTS_LIST: (recipients: Recipient[]): string =>
     `📋 Отримувачі кодів:\n\n${recipients.map((r, i) => `${i + 1}. @${r.username} (ID: ${r.chatId})`).join("\n")}`,
 
-  HELP: (isAdmin) => {
+  HELP: (isAdmin: boolean): string => {
     let text = `📖 Доступні команди:\n\n`;
     text += `/start - Початок роботи з ботом\n`;
     text += `/help - Показати це повідомлення\n`;
@@ -33,7 +35,7 @@ export const MESSAGES = {
     return text;
   },
 
-  NEW_CERTIFICATE: (code, date) =>
+  NEW_CERTIFICATE: (code: string, date: string): string =>
     `🎓 НОВИЙ СЕРТИФІКАТ\n\n` +
     `📋 Код: ${code}\n` +
     `📅 Дата проходження: ${date}\n` +
@@ -51,4 +53,4 @@ export const ERRORS = {
   ENDPOINT_NOT_FOUND: "Endpoint не знайдено",
   RECIPIENT_EXISTS: "Отримувач вже доданий",
   RECIPIENT_NOT_FOUND: "Отримувач не знайдений",
-};
+} as const;

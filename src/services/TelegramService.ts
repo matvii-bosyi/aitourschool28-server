@@ -3,13 +3,19 @@ import { RecipientsManager } from '../managers/RecipientsManager.js';
 import { UsersManager } from '../managers/UsersManager.js';
 import { MESSAGES } from '../constants/messages.js';
 import { formatDate } from '../utils/helpers.js';
+import type { CertificateSendResult, BotStatus } from '../types/index.js';
 
 /**
  * Telegram Bot Service
  * Handles all bot commands and message sending
  */
 export class TelegramService {
-  constructor(token, adminUsername) {
+  private bot: TelegramBot;
+  private adminUsername: string;
+  private recipientsManager: RecipientsManager;
+  private usersManager: UsersManager;
+
+  constructor(token: string, adminUsername: string) {
     if (!token) {
       throw new Error('Telegram Bot Token not provided!');
     }
@@ -20,7 +26,7 @@ export class TelegramService {
     this.setupCommands();
   }
 
-  setupCommands() {
+  private setupCommands(): void {
     this.bot.onText(/\/start/, (msg) => this.handleStart(msg));
     this.bot.onText(/\/add @?(\w+)/, (msg, match) => this.handleAdd(msg, match));
     this.bot.onText(/\/remove @?(\w+)/, (msg, match) => this.handleRemove(msg, match));
@@ -28,9 +34,9 @@ export class TelegramService {
     this.bot.onText(/\/help/, (msg) => this.handleHelp(msg));
   }
 
-  handleStart(msg) {
+  private handleStart(msg: TelegramBot.Message): void {
     const chatId = msg.chat.id;
-    const username = msg.from.username;
+    const username = msg.from?.username;
 
     if (username) {
       this.usersManager.saveUser(username, chatId);
@@ -39,62 +45,71 @@ export class TelegramService {
     this.bot.sendMessage(chatId, MESSAGES.START(username, chatId));
   }
 
-  async handleAdd(msg, match) {
-    if (!this.isAdmin(msg.from.username)) {
-      return this.bot.sendMessage(msg.chat.id, MESSAGES.ADMIN_ONLY);
+  private async handleAdd(msg: TelegramBot.Message, match: RegExpExecArray | null): Promise<void> {
+    if (!this.isAdmin(msg.from?.username)) {
+      await this.bot.sendMessage(msg.chat.id, MESSAGES.ADMIN_ONLY);
+      return;
     }
 
-    const username = match[1];
+    const username = match?.[1];
+    if (!username) return;
+
     const user = this.usersManager.getUserByUsername(username);
 
     if (!user) {
-      return this.bot.sendMessage(msg.chat.id, MESSAGES.USER_NOT_STARTED(username));
+      await this.bot.sendMessage(msg.chat.id, MESSAGES.USER_NOT_STARTED(username));
+      return;
     }
 
     const result = this.recipientsManager.addRecipient(username, user.chatId);
-    this.bot.sendMessage(
+    await this.bot.sendMessage(
       msg.chat.id,
       result.success ? `✅ ${result.message}` : `❌ ${result.message}`
     );
   }
 
-  handleRemove(msg, match) {
-    if (!this.isAdmin(msg.from.username)) {
-      return this.bot.sendMessage(msg.chat.id, MESSAGES.ADMIN_ONLY);
+  private async handleRemove(msg: TelegramBot.Message, match: RegExpExecArray | null): Promise<void> {
+    if (!this.isAdmin(msg.from?.username)) {
+      await this.bot.sendMessage(msg.chat.id, MESSAGES.ADMIN_ONLY);
+      return;
     }
 
-    const username = match[1];
+    const username = match?.[1];
+    if (!username) return;
+
     const result = this.recipientsManager.removeRecipient(username);
-    this.bot.sendMessage(
+    await this.bot.sendMessage(
       msg.chat.id,
       result.success ? `✅ ${result.message}` : `❌ ${result.message}`
     );
   }
 
-  handleList(msg) {
-    if (!this.isAdmin(msg.from.username)) {
-      return this.bot.sendMessage(msg.chat.id, MESSAGES.ADMIN_ONLY);
+  private async handleList(msg: TelegramBot.Message): Promise<void> {
+    if (!this.isAdmin(msg.from?.username)) {
+      await this.bot.sendMessage(msg.chat.id, MESSAGES.ADMIN_ONLY);
+      return;
     }
 
     const recipients = this.recipientsManager.listRecipients();
 
     if (recipients.length === 0) {
-      return this.bot.sendMessage(msg.chat.id, MESSAGES.EMPTY_RECIPIENTS);
+      await this.bot.sendMessage(msg.chat.id, MESSAGES.EMPTY_RECIPIENTS);
+      return;
     }
 
-    this.bot.sendMessage(msg.chat.id, MESSAGES.RECIPIENTS_LIST(recipients));
+    await this.bot.sendMessage(msg.chat.id, MESSAGES.RECIPIENTS_LIST(recipients));
   }
 
-  handleHelp(msg) {
-    const isAdmin = this.isAdmin(msg.from.username);
-    this.bot.sendMessage(msg.chat.id, MESSAGES.HELP(isAdmin));
+  private async handleHelp(msg: TelegramBot.Message): Promise<void> {
+    const isAdmin = this.isAdmin(msg.from?.username);
+    await this.bot.sendMessage(msg.chat.id, MESSAGES.HELP(isAdmin));
   }
 
-  isAdmin(username) {
+  private isAdmin(username?: string): boolean {
     return username === this.adminUsername;
   }
 
-  async sendCertificate(code) {
+  async sendCertificate(code: string): Promise<CertificateSendResult> {
     const recipients = this.recipientsManager.getRecipients();
     const date = formatDate();
     const message = MESSAGES.NEW_CERTIFICATE(code, date);
@@ -107,7 +122,7 @@ export class TelegramService {
       };
     }
 
-    const errors = [];
+    const errors: string[] = [];
 
     for (const recipient of recipients) {
       try {
@@ -124,12 +139,15 @@ export class TelegramService {
     };
   }
 
-  async checkBotStatus() {
+  async checkBotStatus(): Promise<BotStatus> {
     try {
       const me = await this.bot.getMe();
       return { status: 'ok', bot: me };
     } catch (error) {
-      return { status: 'error', message: error.message };
+      return {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      };
     }
   }
 }

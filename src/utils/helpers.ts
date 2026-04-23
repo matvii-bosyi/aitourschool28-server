@@ -3,11 +3,11 @@ import { ERRORS } from '../constants/messages.js';
 
 /**
  * Validates Telegram ID format
- * @param {string|number} telegramId - Telegram ID to validate
- * @returns {string} Validated Telegram ID as string
+ * @param telegramId - Telegram ID to validate
+ * @returns Validated Telegram ID as string
  * @throws {ValidationError} If validation fails
  */
-export const validateTelegramId = (telegramId) => {
+export const validateTelegramId = (telegramId: string | number | undefined): string => {
   if (!telegramId) {
     throw new ValidationError(ERRORS.TELEGRAM_ID_REQUIRED);
   }
@@ -26,18 +26,18 @@ export const validateTelegramId = (telegramId) => {
 
 /**
  * Generates a random 6-digit certificate code
- * @returns {string} 6-digit code
+ * @returns 6-digit code
  */
-export const generateCode = () => {
+export const generateCode = (): string => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
 /**
  * Formats date for Ukrainian locale
- * @param {Date} date - Date to format
- * @returns {string} Formatted date string
+ * @param date - Date to format
+ * @returns Formatted date string
  */
-export const formatDate = (date = new Date()) => {
+export const formatDate = (date: Date = new Date()): string => {
   return date.toLocaleString('uk-UA', {
     year: 'numeric',
     month: 'long',

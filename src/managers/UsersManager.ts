@@ -1,18 +1,23 @@
 import FileManager from '../utils/FileManager.js';
+import type { User } from '../types/index.js';
+
+interface UsersData {
+  users: User[];
+}
 
 /**
  * Manages users who interacted with the bot
  */
-export class UsersManager extends FileManager {
+export class UsersManager extends FileManager<UsersData> {
   constructor() {
     super('users.json');
   }
 
-  getDefaultData() {
+  protected getDefaultData(): UsersData {
     return { users: [] };
   }
 
-  saveUser(username, chatId) {
+  saveUser(username: string, chatId: number): void {
     const data = this.readData();
 
     const existingIndex = data.users.findIndex(u => u.username === username);
@@ -34,12 +39,12 @@ export class UsersManager extends FileManager {
     this.writeData(data);
   }
 
-  getUserByChatId(chatId) {
+  getUserByChatId(chatId: number): User | undefined {
     const data = this.readData();
     return data.users.find(u => u.chatId === chatId);
   }
 
-  getUserByUsername(username) {
+  getUserByUsername(username: string): User | undefined {
     const data = this.readData();
     return data.users.find(u => u.username === username);
   }

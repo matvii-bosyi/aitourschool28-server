@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Application } from 'express';
 import cors from 'cors';
 import { config, validateConfig } from './config/env.js';
 import { TelegramService } from './services/TelegramService.js';
@@ -7,9 +7,9 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 /**
  * Creates and configures Express application
- * @returns {express.Application} Configured Express app
+ * @returns Configured Express app
  */
-export const createApp = () => {
+export const createApp = (): Application => {
   validateConfig();
 
   const app = express();
@@ -33,7 +33,7 @@ export const createApp = () => {
 /**
  * Starts the server
  */
-export const startServer = () => {
+export const startServer = (): void => {
   const app = createApp();
 
   app.listen(config.port, () => {

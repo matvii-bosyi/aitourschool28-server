@@ -1,6 +1,7 @@
 node_modules/
 .env
 data/
+dist/
 recipients.json
 users.json
 *.log

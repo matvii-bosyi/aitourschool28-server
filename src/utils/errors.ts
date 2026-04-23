@@ -2,7 +2,10 @@
  * Custom error classes for application
  */
 export class AppError extends Error {
-  constructor(statusCode, message, isOperational = true) {
+  public readonly statusCode: number;
+  public readonly isOperational: boolean;
+
+  constructor(statusCode: number, message: string, isOperational = true) {
     super(message);
     this.statusCode = statusCode;
     this.isOperational = isOperational;
@@ -11,13 +14,13 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message) {
+  constructor(message: string) {
     super(400, message);
   }
 }
 
 export class TelegramError extends AppError {
-  constructor(message) {
+  constructor(message: string) {
     super(500, message);
   }
 }
