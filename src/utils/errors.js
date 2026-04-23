@@ -1,3 +1,6 @@
+/**
+ * Custom error classes for application
+ */
 export class AppError extends Error {
   constructor(statusCode, message, isOperational = true) {
     super(message);
