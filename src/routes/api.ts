@@ -33,7 +33,7 @@ export const createApiRoutes = (telegramService: TelegramService): Router => {
     })
   );
 
-  router.get('/health', (req, res) => {
+  router.get('/health', (_req, res) => {
     const response: HealthResponse = {
       status: 'ok',
       timestamp: new Date().toISOString()
